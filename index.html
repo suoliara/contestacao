@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Sistema de Contestação - GED</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'serasa-blue': '#2A5595',
+                        'serasa-purple': '#77127B',
+                        'serasa-pink': '#E80070'
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+        body { font-family: 'Roboto', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-hover { transition: all 0.2s ease; }
+        .btn-hover:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    </style>
+<link href="favicon.png" rel="icon" type="image/png"/></head>
+<body class="bg-gradient-to-br from-blue-50 to-purple-50 min-h-screen" style="background: linear-gradient(135deg, #f0f4ff 0%, #f5f0ff 100%);">
+<!-- Header -->
+<header class="bg-white shadow-lg border-b-4 border-serasa-blue">
+<div class="max-w-7xl mx-auto px-4 py-4">
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-4">
+<div class="w-10 h-10 bg-serasa-blue rounded-lg flex items-center justify-center">
+<span class="text-white font-bold text-lg">📋</span>
+</div>
+<div>
+<h1 class="text-2xl font-bold text-gray-800">Sistema de Contestação</h1>
+<p class="text-sm text-gray-600">Gestão de Protocolos GED</p>
+</div>
+</div>
+<div class="flex items-center space-x-2">
+<span class="text-sm text-gray-600">Usuário: Admin</span>
+<div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+<span class="text-serasa-purple font-semibold text-sm">A</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Main Container -->
+<div class="max-w-7xl mx-auto px-4 py-6">
+<!-- Navigation Tabs -->
+<div class="mb-6">
+<div class="flex space-x-1 bg-white rounded-lg p-1 shadow-md">
+<button class="tab-btn flex-1 py-2 px-4 rounded-md font-medium transition-all duration-200 bg-serasa-blue text-white" id="tab-pending" onclick="showScreen('pending')">
+                    📋 Protocolos Pendentes
+                </button>
+<button class="tab-btn flex-1 py-2 px-4 rounded-md font-medium transition-all duration-200 text-gray-600 hover:text-gray-800" id="tab-finalized" onclick="showScreen('finalized')">
+                    ✅ Protocolos Finalizados
+                </button>
+<button class="tab-btn flex-1 py-2 px-4 rounded-md font-medium transition-all duration-200 text-gray-600 hover:text-gray-800" id="tab-contestation" onclick="showScreen('contestation')">
+                    🛠️ Contestação
+                </button>
+<button class="tab-btn flex-1 py-2 px-4 rounded-md font-medium transition-all duration-200 text-gray-600 hover:text-gray-800" id="tab-review" onclick="showScreen('review')">
+                    🔍 Atendimento
+                </button>
+</div>
+</div>
+<!-- Pending Protocols Screen -->
+<div class="screen fade-in" id="pending-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<!-- Header Controls -->
+<div class="flex flex-wrap items-center justify-between mb-6 gap-4">
+<div class="flex items-center space-x-4">
+<h2 class="text-xl font-semibold text-gray-800">Protocolos Pendentes</h2>
+<div class="flex items-center space-x-2">
+<button class="ged-btn px-3 py-1 rounded-full text-sm font-medium bg-serasa-blue text-white" id="ged-antigo" onclick="toggleGedType('antigo')">
+                                🔵 GED ANTIGO
+                            </button>
+<button class="ged-btn px-3 py-1 rounded-full text-sm font-medium bg-gray-200 text-gray-600" id="ged-novo" onclick="toggleGedType('novo')">
+                                ⚪ GED NOVO
+                            </button>
+</div>
+</div>
+<button class="btn-hover bg-serasa-purple text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2" onclick="importData()">
+<span>⬇️</span>
+<span>Importar Dados</span>
+</button>
+</div>
+<!-- Search Filter -->
+<div class="mb-6">
+<label class="block text-sm font-medium text-gray-700 mb-2">Filtro / Busca:</label>
+<input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-serasa-blue focus:border-transparent" id="search-input" oninput="filterProtocols()" placeholder="Digite a descrição da irregularidade (ou selecionar)" type="text"/>
+</div>
+<!-- Protocols Table -->
+<div class="overflow-x-auto">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Protocolo</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Data</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Qtd Irregularidades</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Ação</th>
+</tr>
+</thead>
+<tbody id="pending-protocols">
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">54321</td>
+<td class="border border-gray-200 px-4 py-3">24/08/25</td>
+<td class="border border-gray-200 px-4 py-3 text-center">2</td>
+<td class="border border-gray-200 px-4 py-3">
+<button class="text-green-600 hover:text-green-800 text-xl font-bold" onclick="startProtocol('54321')">▶</button>
+</td>
+</tr>
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">12345</td>
+<td class="border border-gray-200 px-4 py-3">25/08/25</td>
+<td class="border border-gray-200 px-4 py-3 text-center">1</td>
+<td class="border border-gray-200 px-4 py-3">
+<button class="text-green-600 hover:text-green-800 text-xl font-bold" onclick="startProtocol('12345')">▶</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Summary -->
+<div class="mt-4 text-sm text-gray-600">
+<span id="pending-count">Pendentes: 2</span> (considerar se houver filtro aplicado)
+                </div>
+</div>
+</div>
+<!-- Finalized Protocols Screen -->
+<div class="screen hidden" id="finalized-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<h2 class="text-xl font-semibold text-gray-800 mb-6">Protocolos Finalizados</h2>
+<!-- Search Filter -->
+<div class="mb-6">
+<label class="block text-sm font-medium text-gray-700 mb-2">Filtro / Busca:</label>
+<input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-serasa-blue focus:border-transparent" id="finalized-search" oninput="filterFinalized()" placeholder="Protocolo | Descrição de Irregularidades | Data da Resposta | Nome do Auditor" type="text"/>
+</div>
+<!-- Finalized Table -->
+<div class="overflow-x-auto">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Protocolo</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Data da Resposta</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Status</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Ação</th>
+</tr>
+</thead>
+<tbody id="finalized-protocols">
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">54321</td>
+<td class="border border-gray-200 px-4 py-3">18/08/25</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm font-medium">Finalizado</span>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<button class="text-blue-600 hover:text-blue-800 text-lg" onclick="viewDetails('54321')">✎</button>
+</td>
+</tr>
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">12346</td>
+<td class="border border-gray-200 px-4 py-3">19/08/25</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm font-medium">Finalizado</span>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<button class="text-blue-600 hover:text-blue-800 text-lg" onclick="viewDetails('12346')">✎</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Summary -->
+<div class="mt-4 text-sm text-gray-600">
+<span id="finalized-count">Finalizados: 2</span> (considerar se houver filtro aplicado)
+                </div>
+</div>
+</div>
+<!-- Attendance Screen -->
+<div class="screen hidden" id="attendance-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center space-x-4">
+<button class="text-gray-600 hover:text-gray-800 text-xl" onclick="goBack()">←</button>
+<h2 class="text-xl font-semibold text-gray-800">Tela de Atendimento - Responder Contestação</h2>
+</div>
+</div>
+<!-- Protocol Header -->
+<div class="mb-6 p-4 bg-blue-50 rounded-lg">
+<div class="flex items-center space-x-2">
+<span class="font-semibold text-gray-800">Protocolo: </span>
+<span class="font-bold text-serasa-blue" id="current-protocol">54321</span>
+<span class="text-lg">📋</span>
+<button class="text-serasa-blue hover:text-serasa-purple text-sm font-medium ml-2" onclick="copyProtocol()">[Copiar Protocolo]</button>
+</div>
+</div>
+<!-- Protocol Status Info -->
+<div class="mb-4 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+<div><span class="font-semibold">Status:</span> <span class="text-yellow-700">Em análise</span></div>
+<div><span class="font-semibold">Auditor:</span> <span id="current-auditor">Admin User</span></div>
+<div><span class="font-semibold">Início:</span> <span id="start-time">24/08/25 14:30</span></div>
+</div>
+</div>
+<!-- Security Notice -->
+<div class="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
+<div class="flex items-center space-x-2">
+<span class="text-serasa-purple">🔒</span>
+<span class="text-sm text-serasa-purple">
+<strong>Segurança:</strong> Para prosseguir, você deve copiar o protocolo e consultar no sistema GED antes de avançar.
+                        </span>
+</div>
+</div>
+<!-- Irregularities Table -->
+<div class="overflow-x-auto mb-6">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Descrição da Irregularidade</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Etapa</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Ilha</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Resultado</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Matrícula Inspetor</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Nome Inspetor</th>
+</tr>
+</thead>
+<tbody id="irregularities-table">
+<tr class="hover:bg-gray-50">
+<td class="border border-gray-200 px-4 py-3 text-sm">465 - Tipo de Serviço no 'Contrato de Habilitação' diverge do Tipo de Serviço no 'Documento de Sistema'</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">Validação</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">Documentos</td>
+<td class="border border-gray-200 px-4 py-3">
+<select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-serasa-blue text-sm" onchange="toggleInspectorFields(this)">
+<option selected="" value="conforme">Conforme</option>
+<option value="nao-conforme">Não Conforme</option>
+</select>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<input class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-sm focus:ring-2 focus:ring-serasa-blue" disabled="" placeholder="Matrícula" type="text"/>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<input class="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-sm focus:ring-2 focus:ring-serasa-blue" disabled="" placeholder="Nome do Inspetor" type="text"/>
+</td>
+</tr>
+<tr class="hover:bg-gray-50">
+<td class="border border-gray-200 px-4 py-3 text-sm">445 - Assinatura no 'Contrato de Habilitação' diverge da 'Assinatura' no 'CPF/RG'</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">Verificação</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">Assinaturas</td>
+<td class="border border-gray-200 px-4 py-3">
+<select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" onchange="toggleInspectorFields(this)">
+<option value="conforme">Conforme</option>
+<option selected="" value="nao-conforme">Não Conforme</option>
+</select>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<input class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" onchange="lookupInspector(this)" type="text" value="C91869A"/>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<input class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" type="text" value="Joyce Aline Alves Dias"/>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Next Button -->
+<div class="flex justify-end">
+<button class="btn-hover bg-gray-400 text-white px-6 py-3 rounded-lg font-medium flex items-center space-x-2 cursor-not-allowed" disabled="" id="next-btn" onclick="nextStep()">
+<span>⏭️</span>
+<span>Próximo (Ctrl+Enter)</span>
+</button>
+</div>
+<!-- Progress Info -->
+<div class="mt-4 text-sm text-gray-600">
+<div class="flex items-center space-x-2">
+<span class="text-red-600" id="copy-status">❌ Protocolo não copiado</span>
+<span class="text-gray-400">|</span>
+<span>SLA: <span class="font-semibold">0 min</span></span>
+<span class="text-gray-400">|</span>
+<span>Tempo decorrido: <span class="font-semibold" id="elapsed-time">00:05:30</span></span>
+</div>
+</div>
+</div>
+</div>
+<!-- Contestation Screen -->
+<div class="screen hidden" id="contestation-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<h2 class="text-xl font-semibold text-gray-800 mb-6">Tela de Contestação - Protocolos Finalizados</h2>
+<!-- Search Filter -->
+<div class="mb-6">
+<label class="block text-sm font-medium text-gray-700 mb-2">Filtro por Nome do Líder:</label>
+<input class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-serasa-blue focus:border-transparent" id="leader-search" oninput="filterByLeader()" placeholder="Digite o nome do líder de backoffice" type="text"/>
+</div>
+<!-- Contestation Table -->
+<div class="overflow-x-auto mb-6">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Protocolo</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Nome Inspetor</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Data da Resposta</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Descrição da Irregularidade</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Ação</th>
+</tr>
+</thead>
+<tbody id="contestation-protocols">
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">54321</td>
+<td class="border border-gray-200 px-4 py-3">Joyce Aline Alves Dias</td>
+<td class="border border-gray-200 px-4 py-3">18/08/2025</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">445 - Assinatura no 'Contrato de Habilitação' diverge da 'Assinatura' no 'CPF/RG'</td>
+<td class="border border-gray-200 px-4 py-3">
+<button class="text-orange-600 hover:text-orange-800 text-lg" onclick="openContestation('54321')">🛠️</button>
+</td>
+</tr>
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">12345</td>
+<td class="border border-gray-200 px-4 py-3">Joyce Aline Alves Dias</td>
+<td class="border border-gray-200 px-4 py-3">06/08/2025</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">465 - Tipo de Serviço no 'Contrato de Habilitação' diverge do Tipo de Serviço no 'Documento de Sistema'</td>
+<td class="border border-gray-200 px-4 py-3 text-center">
+<span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-semibold inline-block">Fora do Prazo</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Contestation Form Screen -->
+<div class="screen hidden" id="contestation-form-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center space-x-4">
+<button class="text-gray-600 hover:text-gray-800 text-xl" onclick="goBackToContestationList()">←</button>
+<h2 class="text-xl font-semibold text-gray-800">Contestação de Protocolo</h2>
+</div>
+</div>
+<!-- Protocol Info -->
+<div class="mb-6 p-4 bg-orange-50 rounded-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+<div><span class="font-semibold">Protocolo:</span> <span class="font-bold text-orange-600" id="contest-protocol">54321</span></div>
+<div><span class="font-semibold">Inspetor:</span> <span id="contest-inspector">Joyce Aline Alves Dias</span></div>
+<div><span class="font-semibold">Data da Resposta:</span> <span id="contest-date">18/08/2025</span></div>
+<div><span class="font-semibold">Irregularidade:</span> <span id="contest-irregularity">445 - Assinatura divergente</span></div>
+</div>
+</div>
+<!-- Contestation Form -->
+<div class="mb-6">
+<label class="block text-sm font-medium text-gray-700 mb-2">Motivo da Contestação</label>
+<textarea class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" id="contestation-reason" placeholder="Descreva o motivo da contestação..." rows="4">A assinatura está corresponde ao documento apresentado.</textarea>
+</div>
+<!-- Save Button -->
+<div class="flex justify-end">
+<button class="btn-hover bg-serasa-blue text-white px-6 py-3 rounded-lg font-medium flex items-center space-x-2" onclick="saveContestation()">
+<span>💾</span>
+<span>Salvar</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Review Screen -->
+<div class="screen hidden" id="review-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<h2 class="text-xl font-semibold text-gray-800 mb-6">Tela de Atendimento - Contestação</h2>
+<!-- Review Table -->
+<div class="overflow-x-auto mb-6">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Protocolo</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Nome Inspetor</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Data da Contestação</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Descrição da Irregularidade</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Ação</th>
+</tr>
+</thead>
+<tbody id="review-protocols">
+<tr class="hover:bg-gray-50 transition-colors">
+<td class="border border-gray-200 px-4 py-3 font-medium">12345</td>
+<td class="border border-gray-200 px-4 py-3">Joyce Aline Alves Dias</td>
+<td class="border border-gray-200 px-4 py-3">20/08/2025</td>
+<td class="border border-gray-200 px-4 py-3 text-sm">445 - Assinatura no 'Contrato de Habilitação' diverge da 'Assinatura' no 'CPF/RG'</td>
+<td class="border border-gray-200 px-4 py-3">
+<button class="text-blue-600 hover:text-blue-800 text-lg" onclick="openReview('12345')">🔍</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- Review Form Screen -->
+<div class="screen hidden" id="review-form-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center space-x-4">
+<button class="text-gray-600 hover:text-gray-800 text-xl" onclick="goBackToReviewList()">←</button>
+<h2 class="text-xl font-semibold text-gray-800">Reavaliação de Contestação</h2>
+</div>
+</div>
+<!-- Protocol Info -->
+<div class="mb-6 p-4 bg-blue-50 rounded-lg">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+<div><span class="font-semibold">Protocolo:</span> <span class="font-bold text-blue-600" id="review-protocol">12345</span></div>
+<div><span class="font-semibold">Inspetor:</span> <span id="review-inspector">Joyce Aline Alves Dias</span></div>
+<div><span class="font-semibold">Data da Contestação:</span> <span id="review-date">20/08/2025</span></div>
+<div><span class="font-semibold">Irregularidade:</span> <span id="review-irregularity">445 - Assinatura divergente</span></div>
+</div>
+</div>
+<!-- Review Decision Table -->
+<div class="overflow-x-auto mb-6">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Resultado Atual</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Novo Resultado</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Motivo da Decisão</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="border border-gray-200 px-4 py-3">
+<span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-sm font-medium">Não Conforme</span>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<select class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" id="new-result">
+<option value="nao-conforme">Não Conforme</option>
+<option selected="" value="conforme">Conforme</option>
+</select>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<textarea class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm" id="decision-reason" placeholder="Justifique a decisão..." rows="3">Documento com assinatura compatível, a falha será removida.</textarea>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Save Button -->
+<div class="flex justify-end">
+<button class="btn-hover bg-serasa-blue text-white px-6 py-3 rounded-lg font-medium flex items-center space-x-2" onclick="saveReviewDecision()">
+<span>💾</span>
+<span>Salvar</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Details Screen -->
+<div class="screen hidden" id="details-screen">
+<div class="bg-white rounded-xl shadow-lg p-6">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center space-x-4">
+<button class="text-gray-600 hover:text-gray-800 text-xl" onclick="goBack()">←</button>
+<h2 class="text-xl font-semibold text-gray-800">Detalhes do Protocolo Finalizado</h2>
+</div>
+<div class="flex items-center space-x-2">
+<button class="btn-hover bg-serasa-blue text-white px-4 py-2 rounded-lg font-medium flex items-center space-x-2" id="edit-toggle-btn" onclick="toggleEditMode()">
+<span>✏️</span>
+<span>Editar</span>
+</button>
+</div>
+</div>
+<!-- Protocol Header -->
+<div class="mb-6 p-4 bg-green-50 rounded-lg">
+<div class="flex items-center space-x-2">
+<span class="font-semibold text-gray-800">Protocolo: </span>
+<span class="font-bold text-green-600" id="details-protocol">54321</span>
+<span class="text-lg">📋</span>
+<button class="text-green-600 hover:text-green-800 text-sm font-medium ml-2" onclick="copyProtocol()">(copiar)</button>
+</div>
+</div>
+<!-- Edit Mode Notice -->
+<div class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg hidden" id="edit-notice">
+<div class="flex items-center space-x-2">
+<span class="text-yellow-600">⚠️</span>
+<span class="text-sm text-yellow-800">
+<strong>Modo de Edição:</strong> Alterações serão registradas no histórico de mudanças.
+                        </span>
+</div>
+</div>
+<!-- Details Table -->
+<div class="overflow-x-auto mb-6">
+<table class="w-full border-collapse">
+<thead>
+<tr class="bg-gray-50">
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Descrição da Irregularidade</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Resultado</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Matrícula Inspetor</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Nome Inspetor</th>
+<th class="border border-gray-200 px-4 py-3 text-left font-semibold text-gray-700">Demanda</th>
+</tr>
+</thead>
+<tbody id="details-table">
+<tr class="hover:bg-gray-50">
+<td class="border border-gray-200 px-4 py-3">465 - Tipo de Serviço no 'Contrato de Habilitação' diverge do Tipo de Serviço no 'Documento de Sistema'</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="result-display bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm font-medium">Conforme</span>
+<select class="result-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" onchange="toggleEditInspectorFields(this)">
+<option selected="" value="conforme">Conforme</option>
+<option value="nao-conforme">Não Conforme</option>
+</select>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="inspector-display">-</span>
+<input class="inspector-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" placeholder="Matrícula" type="text"/>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="inspector-name-display">-</span>
+<input class="inspector-name-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" placeholder="Nome do Inspetor" type="text"/>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="demand-display">-</span>
+<input class="demand-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" placeholder="Número da Demanda" type="text"/>
+</td>
+</tr>
+<tr class="hover:bg-gray-50">
+<td class="border border-gray-200 px-4 py-3">445 - Assinatura no 'Contrato de Habilitação' diverge da 'Assinatura' no 'CPF/RG'</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="result-display bg-green-100 text-green-800 px-2 py-1 rounded-full text-sm font-medium">Conforme</span>
+<select class="result-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" onchange="toggleEditInspectorFields(this)">
+<option selected="" value="conforme">Conforme</option>
+<option value="nao-conforme">Não Conforme</option>
+</select>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="inspector-display">C91869A</span>
+<input class="inspector-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" type="text" value="C91869A"/>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="inspector-name-display">Joyce Aline Alves Dias</span>
+<input class="inspector-name-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" type="text" value="Joyce Aline Alves Dias"/>
+</td>
+<td class="border border-gray-200 px-4 py-3">
+<span class="demand-display">QI-1234</span>
+<input class="demand-edit w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 text-sm hidden" type="text" value="QI-1234"/>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Action Buttons -->
+<div class="flex justify-between">
+<button class="btn-hover bg-gray-500 text-white px-6 py-3 rounded-lg font-medium hidden flex items-center space-x-2" id="cancel-edit-btn" onclick="cancelEdit()">
+<span>❌</span>
+<span>Cancelar</span>
+</button>
+<button class="btn-hover bg-serasa-blue text-white px-6 py-3 rounded-lg font-medium hidden flex items-center space-x-2" id="save-edit-btn" onclick="saveEdit()">
+<span>💾</span>
+<span>Salvar Alterações</span>
+</button>
+<button class="btn-hover bg-serasa-blue text-white px-6 py-3 rounded-lg font-medium flex items-center space-x-2" id="view-save-btn" onclick="saveDetails()">
+<span>💾</span>
+<span>Salvar</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Success Modal -->
+<div class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" id="success-modal">
+<div class="bg-white rounded-xl p-6 max-w-md mx-4 fade-in">
+<div class="text-center">
+<div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+<span class="text-green-600 text-2xl">✅</span>
+</div>
+<h3 class="text-lg font-semibold text-gray-800 mb-2">Operação Realizada com Sucesso!</h3>
+<p class="text-gray-600 mb-4 whitespace-pre-line" id="success-message">Dados salvos com sucesso.</p>
+<button class="bg-serasa-blue text-white px-4 py-2 rounded-lg font-medium" onclick="closeModal()">OK</button>
+</div>
+</div>
+</div>
+<!-- Error Modal -->
+<div class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50" id="error-modal">
+<div class="bg-white rounded-xl p-6 max-w-md mx-4 fade-in">
+<div class="text-center">
+<div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+<span class="text-red-600 text-2xl">❌</span>
+</div>
+<h3 class="text-lg font-semibold text-gray-800 mb-2">Erro de Validação</h3>
+<p class="text-gray-600 mb-4 whitespace-pre-line text-left" id="error-message">Erro encontrado.</p>
+<button class="bg-red-600 text-white px-4 py-2 rounded-lg font-medium" onclick="closeErrorModal()">OK</button>
+</div>
+</div>
+</div>
+<script>
+        let currentScreen = 'pending';
+        let gedType = 'antigo';
+
+        // Screen Navigation
+        function showScreen(screen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-serasa-blue', 'text-white');
+                btn.classList.add('text-gray-600');
+            });
+
+            if (screen === 'pending') {
+                document.getElementById('pending-screen').classList.remove('hidden');
+                document.getElementById('tab-pending').classList.add('bg-serasa-blue', 'text-white');
+                document.getElementById('tab-pending').classList.remove('text-gray-600');
+            } else if (screen === 'finalized') {
+                document.getElementById('finalized-screen').classList.remove('hidden');
+                document.getElementById('tab-finalized').classList.add('bg-serasa-blue', 'text-white');
+                document.getElementById('tab-finalized').classList.remove('text-gray-600');
+            } else if (screen === 'contestation') {
+                document.getElementById('contestation-screen').classList.remove('hidden');
+                document.getElementById('tab-contestation').classList.add('bg-serasa-blue', 'text-white');
+                document.getElementById('tab-contestation').classList.remove('text-gray-600');
+            } else if (screen === 'review') {
+                document.getElementById('review-screen').classList.remove('hidden');
+                document.getElementById('tab-review').classList.add('bg-serasa-blue', 'text-white');
+                document.getElementById('tab-review').classList.remove('text-gray-600');
+            }
+            currentScreen = screen;
+        }
+
+        function goBack() {
+            if (currentScreen === 'attendance' || currentScreen === 'details') {
+                showScreen('pending');
+            }
+        }
+
+        // GED Type Toggle
+        function toggleGedType(type) {
+            gedType = type;
+            document.querySelectorAll('.ged-btn').forEach(btn => {
+                btn.classList.remove('bg-serasa-blue', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-600');
+            });
+
+            if (type === 'antigo') {
+                document.getElementById('ged-antigo').classList.add('bg-serasa-blue', 'text-white');
+                document.getElementById('ged-antigo').classList.remove('bg-gray-200', 'text-gray-600');
+            } else {
+                document.getElementById('ged-novo').classList.add('bg-serasa-blue', 'text-white');
+                document.getElementById('ged-novo').classList.remove('bg-gray-200', 'text-gray-600');
+            }
+        }
+
+        // Protocol Actions
+        function startProtocol(protocolId) {
+            document.getElementById('current-protocol').textContent = protocolId;
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById('attendance-screen').classList.remove('hidden');
+            currentScreen = 'attendance';
+            
+            // Reset security controls
+            const nextBtn = document.getElementById('next-btn');
+            const copyStatus = document.getElementById('copy-status');
+            
+            nextBtn.disabled = true;
+            nextBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+            nextBtn.classList.remove('bg-serasa-blue', 'hover:bg-blue-800');
+            
+            copyStatus.textContent = '❌ Protocolo não copiado';
+            copyStatus.classList.add('text-red-600');
+            copyStatus.classList.remove('text-green-600');
+            
+            // Reset start time for elapsed counter
+            startTime = new Date();
+            
+            // Update auditor info (in real app, this would come from User().FullName)
+            document.getElementById('current-auditor').textContent = 'Admin User';
+            document.getElementById('start-time').textContent = new Date().toLocaleString('pt-BR');
+            
+            // Initialize inspector fields based on current result values
+            const selects = document.querySelectorAll('#irregularities-table select');
+            selects.forEach(select => toggleInspectorFields(select));
+        }
+
+        function viewDetails(protocolId) {
+            document.getElementById('details-protocol').textContent = protocolId;
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById('details-screen').classList.remove('hidden');
+            currentScreen = 'details';
+        }
+
+        function nextStep() {
+            // Validate required fields for "Não Conforme" results
+            const rows = document.querySelectorAll('#irregularities-table tr');
+            let hasErrors = false;
+            let errorMessages = [];
+
+            rows.forEach((row, index) => {
+                const select = row.querySelector('select');
+                const matriculaInput = row.querySelector('input[placeholder="Matrícula"], input[value*="C"]');
+                const nomeInput = row.querySelector('input[placeholder="Nome do Inspetor"], input[value*="Joyce"]');
+                
+                if (select && select.value === 'nao-conforme') {
+                    if (!matriculaInput.value.trim()) {
+                        hasErrors = true;
+                        errorMessages.push(`Linha ${index + 1}: Matrícula do Inspetor é obrigatória para "Não Conforme"`);
+                        matriculaInput.classList.add('border-red-500');
+                    } else {
+                        matriculaInput.classList.remove('border-red-500');
+                    }
+                    
+                    if (!nomeInput.value.trim() || nomeInput.value === 'Inspetor não encontrado') {
+                        hasErrors = true;
+                        errorMessages.push(`Linha ${index + 1}: Nome do Inspetor é obrigatório para "Não Conforme"`);
+                        nomeInput.classList.add('border-red-500');
+                    } else {
+                        nomeInput.classList.remove('border-red-500');
+                    }
+                }
+            });
+
+            if (hasErrors) {
+                showErrorModal('Campos obrigatórios não preenchidos:\n\n' + errorMessages.join('\n'));
+                return;
+            }
+
+            // Calculate SLA and processing time
+            const protocolData = calculateProtocolSLA();
+            
+            showSuccessModal(`Protocolo processado com sucesso!\n\nTempo total: ${protocolData.tempoTotal}\nSLA: ${protocolData.sla} dias\nPrazo: ${protocolData.prazoAtendimento}\n\nAvançando para o próximo item.`);
+            
+            setTimeout(() => {
+                closeModal();
+                loadNextProtocol();
+            }, 3000);
+        }
+
+        function calculateProtocolSLA() {
+            const startTime = new Date('2025-08-24T14:30:00'); // Mock start time
+            const endTime = new Date();
+            const contestationDate = new Date('2025-08-24'); // Mock contestation date
+            
+            // Calculate total time in minutes
+            const totalMinutes = Math.floor((endTime - startTime) / (1000 * 60));
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            const tempoTotal = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00`;
+            
+            // Calculate SLA based on day of week
+            const dayOfWeek = contestationDate.getDay(); // 0=Sunday, 1=Monday, etc.
+            const sla = (dayOfWeek >= 1 && dayOfWeek <= 4) ? 2 : 3; // Mon-Thu = 2 days, else 3 days
+            
+            // Calculate deadline compliance
+            const daysDiff = Math.floor((endTime - contestationDate) / (1000 * 60 * 60 * 24));
+            const prazoAtendimento = daysDiff <= sla ? 'Dentro do Prazo' : 'Fora do Prazo';
+            
+            return {
+                tempoTotal,
+                sla,
+                prazoAtendimento,
+                daysDiff
+            };
+        }
+
+        function loadNextProtocol() {
+            // Simulate loading next protocol
+            const pendingProtocols = ['12345', '67890', '11111'];
+            const currentProtocol = document.getElementById('current-protocol').textContent;
+            const currentIndex = pendingProtocols.indexOf(currentProtocol);
+            
+            if (currentIndex < pendingProtocols.length - 1) {
+                const nextProtocol = pendingProtocols[currentIndex + 1];
+                startProtocol(nextProtocol);
+                showSuccessModal(`Carregando próximo protocolo: ${nextProtocol}`);
+            } else {
+                showSuccessModal('🎉 Todos os protocolos foram finalizados!\n\nParabéns pelo excelente trabalho!');
+                setTimeout(() => {
+                    closeModal();
+                    showScreen('pending');
+                }, 3000);
+            }
+        }
+
+        function saveDetails() {
+            showSuccessModal('Detalhes do protocolo salvos com sucesso!');
+        }
+
+        // Edit Mode Functions
+        let isEditMode = false;
+        let originalData = {};
+
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const editToggleBtn = document.getElementById('edit-toggle-btn');
+            const editNotice = document.getElementById('edit-notice');
+            const cancelBtn = document.getElementById('cancel-edit-btn');
+            const saveEditBtn = document.getElementById('save-edit-btn');
+            const viewSaveBtn = document.getElementById('view-save-btn');
+
+            if (isEditMode) {
+                // Store original data
+                storeOriginalData();
+                
+                // Switch to edit mode
+                editToggleBtn.innerHTML = '<span>👁️</span><span>Visualizar</span>';
+                editNotice.classList.remove('hidden');
+                cancelBtn.classList.remove('hidden');
+                saveEditBtn.classList.remove('hidden');
+                viewSaveBtn.classList.add('hidden');
+
+                // Show edit fields, hide display fields
+                document.querySelectorAll('.result-display, .inspector-display, .inspector-name-display, .demand-display').forEach(el => {
+                    el.classList.add('hidden');
+                });
+                document.querySelectorAll('.result-edit, .inspector-edit, .inspector-name-edit, .demand-edit').forEach(el => {
+                    el.classList.remove('hidden');
+                });
+
+                // Initialize inspector field states
+                document.querySelectorAll('.result-edit').forEach(select => {
+                    toggleEditInspectorFields(select);
+                });
+
+            } else {
+                // Switch to view mode
+                editToggleBtn.innerHTML = '<span>✏️</span><span>Editar</span>';
+                editNotice.classList.add('hidden');
+                cancelBtn.classList.add('hidden');
+                saveEditBtn.classList.add('hidden');
+                viewSaveBtn.classList.remove('hidden');
+
+                // Show display fields, hide edit fields
+                document.querySelectorAll('.result-display, .inspector-display, .inspector-name-display, .demand-display').forEach(el => {
+                    el.classList.remove('hidden');
+                });
+                document.querySelectorAll('.result-edit, .inspector-edit, .inspector-name-edit, .demand-edit').forEach(el => {
+                    el.classList.add('hidden');
+                });
+            }
+        }
+
+        function storeOriginalData() {
+            const rows = document.querySelectorAll('#details-table tr');
+            originalData = {};
+            
+            rows.forEach((row, index) => {
+                const resultSelect = row.querySelector('.result-edit');
+                const inspectorInput = row.querySelector('.inspector-edit');
+                const inspectorNameInput = row.querySelector('.inspector-name-edit');
+                const demandInput = row.querySelector('.demand-edit');
+                
+                originalData[index] = {
+                    result: resultSelect ? resultSelect.value : '',
+                    inspector: inspectorInput ? inspectorInput.value : '',
+                    inspectorName: inspectorNameInput ? inspectorNameInput.value : '',
+                    demand: demandInput ? demandInput.value : ''
+                };
+            });
+        }
+
+        function cancelEdit() {
+            // Restore original data
+            const rows = document.querySelectorAll('#details-table tr');
+            
+            rows.forEach((row, index) => {
+                if (originalData[index]) {
+                    const resultSelect = row.querySelector('.result-edit');
+                    const inspectorInput = row.querySelector('.inspector-edit');
+                    const inspectorNameInput = row.querySelector('.inspector-name-edit');
+                    const demandInput = row.querySelector('.demand-edit');
+                    
+                    if (resultSelect) resultSelect.value = originalData[index].result;
+                    if (inspectorInput) inspectorInput.value = originalData[index].inspector;
+                    if (inspectorNameInput) inspectorNameInput.value = originalData[index].inspectorName;
+                    if (demandInput) demandInput.value = originalData[index].demand;
+                }
+            });
+
+            toggleEditMode(); // Switch back to view mode
+        }
+
+        function saveEdit() {
+            // Collect changes
+            const changes = [];
+            const rows = document.querySelectorAll('#details-table tr');
+            
+            rows.forEach((row, index) => {
+                if (originalData[index]) {
+                    const resultSelect = row.querySelector('.result-edit');
+                    const inspectorInput = row.querySelector('.inspector-edit');
+                    const inspectorNameInput = row.querySelector('.inspector-name-edit');
+                    const demandInput = row.querySelector('.demand-edit');
+                    
+                    const currentData = {
+                        result: resultSelect ? resultSelect.value : '',
+                        inspector: inspectorInput ? inspectorInput.value : '',
+                        inspectorName: inspectorNameInput ? inspectorNameInput.value : '',
+                        demand: demandInput ? demandInput.value : ''
+                    };
+
+                    // Check for changes
+                    if (JSON.stringify(originalData[index]) !== JSON.stringify(currentData)) {
+                        const irregularityDesc = row.querySelector('td').textContent;
+                        changes.push({
+                            irregularidade: irregularityDesc,
+                            original: originalData[index],
+                            novo: currentData
+                        });
+                    }
+                }
+            });
+
+            if (changes.length === 0) {
+                showSuccessModal('Nenhuma alteração foi detectada.');
+                return;
+            }
+
+            // Update display fields with new values
+            updateDisplayFields();
+
+            // In real app, this would save to SharePoint and create history records
+            const changesSummary = changes.map(change => 
+                `• ${change.irregularidade.substring(0, 50)}...\n  Resultado: ${change.original.result} → ${change.novo.result}`
+            ).join('\n\n');
+
+            showSuccessModal(`Alterações salvas com sucesso!\n\n${changes.length} registro(s) alterado(s):\n\n${changesSummary}\n\nHistórico de alterações atualizado.`);
+            
+            toggleEditMode(); // Switch back to view mode
+        }
+
+        function updateDisplayFields() {
+            const rows = document.querySelectorAll('#details-table tr');
+            
+            rows.forEach(row => {
+                const resultSelect = row.querySelector('.result-edit');
+                const inspectorInput = row.querySelector('.inspector-edit');
+                const inspectorNameInput = row.querySelector('.inspector-name-edit');
+                const demandInput = row.querySelector('.demand-edit');
+                
+                const resultDisplay = row.querySelector('.result-display');
+                const inspectorDisplay = row.querySelector('.inspector-display');
+                const inspectorNameDisplay = row.querySelector('.inspector-name-display');
+                const demandDisplay = row.querySelector('.demand-display');
+
+                if (resultSelect && resultDisplay) {
+                    const value = resultSelect.value;
+                    const displayText = value === 'conforme' ? 'Conforme' : 'Não Conforme';
+                    const colorClass = value === 'conforme' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                    resultDisplay.className = `result-display ${colorClass} px-2 py-1 rounded-full text-sm font-medium`;
+                    resultDisplay.textContent = displayText;
+                }
+
+                if (inspectorInput && inspectorDisplay) {
+                    inspectorDisplay.textContent = inspectorInput.value || '-';
+                }
+
+                if (inspectorNameInput && inspectorNameDisplay) {
+                    inspectorNameDisplay.textContent = inspectorNameInput.value || '-';
+                }
+
+                if (demandInput && demandDisplay) {
+                    demandDisplay.textContent = demandInput.value || '-';
+                }
+            });
+        }
+
+        function toggleEditInspectorFields(selectElement) {
+            const row = selectElement.closest('tr');
+            const inspectorInput = row.querySelector('.inspector-edit');
+            const inspectorNameInput = row.querySelector('.inspector-name-edit');
+            
+            if (selectElement.value === 'nao-conforme') {
+                inspectorInput.disabled = false;
+                inspectorNameInput.disabled = false;
+                inspectorInput.classList.remove('bg-gray-100');
+                inspectorNameInput.classList.remove('bg-gray-100');
+            } else {
+                inspectorInput.disabled = true;
+                inspectorNameInput.disabled = true;
+                inspectorInput.classList.add('bg-gray-100');
+                inspectorNameInput.classList.add('bg-gray-100');
+                inspectorInput.value = '';
+                inspectorNameInput.value = '';
+            }
+        }
+
+        // Data Operations
+        function importData() {
+            showSuccessModal('Dados importados com sucesso! 2 novos protocolos foram adicionados.');
+        }
+
+        function copyProtocol() {
+            const protocol = document.getElementById('current-protocol')?.textContent || 
+                           document.getElementById('details-protocol')?.textContent;
+            navigator.clipboard.writeText(protocol).then(() => {
+                showSuccessModal(`Protocolo ${protocol} copiado para a área de transferência!`);
+                
+                // Enable next button after copying protocol (security requirement)
+                if (currentScreen === 'attendance') {
+                    const nextBtn = document.getElementById('next-btn');
+                    const copyStatus = document.getElementById('copy-status');
+                    
+                    nextBtn.disabled = false;
+                    nextBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
+                    nextBtn.classList.add('bg-serasa-blue', 'hover:bg-serasa-blue');
+                    
+                    copyStatus.textContent = '✅ Protocolo copiado - Pode prosseguir';
+                    copyStatus.classList.remove('text-red-600');
+                    copyStatus.classList.add('text-green-600');
+                }
+            });
+        }
+
+        // Search and Filter
+        function filterProtocols() {
+            const searchTerm = document.getElementById('search-input').value.toLowerCase();
+            const rows = document.querySelectorAll('#pending-protocols tr');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            document.getElementById('pending-count').textContent = `Pendentes: ${visibleCount}`;
+        }
+
+        function filterFinalized() {
+            const searchTerm = document.getElementById('finalized-search').value.toLowerCase();
+            const rows = document.querySelectorAll('#finalized-protocols tr');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+
+            document.getElementById('finalized-count').textContent = `Finalizados: ${visibleCount}`;
+        }
+
+        // Modal Functions
+        function showSuccessModal(message) {
+            document.getElementById('success-message').textContent = message;
+            document.getElementById('success-modal').classList.remove('hidden');
+            document.getElementById('success-modal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+            document.getElementById('success-modal').classList.remove('flex');
+        }
+
+        function showErrorModal(message) {
+            document.getElementById('error-message').textContent = message;
+            document.getElementById('error-modal').classList.remove('hidden');
+            document.getElementById('error-modal').classList.add('flex');
+        }
+
+        function closeErrorModal() {
+            document.getElementById('error-modal').classList.add('hidden');
+            document.getElementById('error-modal').classList.remove('flex');
+        }
+
+        // Inspector field controls
+        function toggleInspectorFields(selectElement) {
+            const row = selectElement.closest('tr');
+            const matriculaInput = row.querySelector('input[placeholder="Matrícula"], input[value*="C"]');
+            const nomeInput = row.querySelector('input[placeholder="Nome do Inspetor"], input[value*="Joyce"]');
+            
+            if (selectElement.value === 'nao-conforme') {
+                matriculaInput.disabled = false;
+                nomeInput.disabled = false;
+                matriculaInput.classList.remove('bg-gray-100');
+                nomeInput.classList.remove('bg-gray-100');
+                matriculaInput.classList.add('bg-white');
+                nomeInput.classList.add('bg-white');
+            } else {
+                matriculaInput.disabled = true;
+                nomeInput.disabled = true;
+                matriculaInput.classList.add('bg-gray-100');
+                nomeInput.classList.add('bg-gray-100');
+                matriculaInput.classList.remove('bg-white');
+                nomeInput.classList.remove('bg-white');
+                matriculaInput.value = '';
+                nomeInput.value = '';
+            }
+        }
+
+        // Mock headcount lookup
+        function lookupInspector(matriculaInput) {
+            const matricula = matriculaInput.value.toUpperCase();
+            const row = matriculaInput.closest('tr');
+            const nomeInput = row.querySelector('input[placeholder="Nome do Inspetor"], input[value*="Joyce"]');
+            
+            // Mock headcount data
+            const headcount = {
+                'C91869A': 'Joyce Aline Alves Dias',
+                'C12345B': 'Carlos Silva Santos',
+                'C67890C': 'Maria Oliveira Lima',
+                'C11111D': 'João Pedro Costa'
+            };
+            
+            if (headcount[matricula]) {
+                nomeInput.value = headcount[matricula];
+            } else if (matricula && matricula.length > 3) {
+                nomeInput.value = 'Inspetor não encontrado';
+                nomeInput.classList.add('text-red-600');
+                setTimeout(() => {
+                    nomeInput.classList.remove('text-red-600');
+                    nomeInput.value = '';
+                }, 2000);
+            }
+        }
+
+        // Auto-refresh pending protocols every 5 seconds
+        function refreshPendingProtocols() {
+            if (currentScreen === 'pending') {
+                // In a real app, this would fetch from SharePoint
+                console.log('Refreshing pending protocols...');
+                
+                // Update timestamp to show refresh
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('pt-BR');
+                
+                // Add subtle visual feedback
+                const table = document.getElementById('pending-protocols');
+                table.style.opacity = '0.7';
+                setTimeout(() => {
+                    table.style.opacity = '1';
+                }, 200);
+            }
+        }
+
+        // Start auto-refresh
+        setInterval(refreshPendingProtocols, 5000);
+
+        // Elapsed time counter and inactivity timer
+        let startTime = new Date();
+        let inactivityTimer = null;
+        
+        function updateElapsedTime() {
+            if (currentScreen === 'attendance') {
+                const now = new Date();
+                const elapsed = Math.floor((now - startTime) / 1000);
+                const minutes = Math.floor(elapsed / 60);
+                const seconds = elapsed % 60;
+                const timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                const elapsedElement = document.getElementById('elapsed-time');
+                if (elapsedElement) {
+                    elapsedElement.textContent = `00:${timeStr}`;
+                }
+
+                // Check for 30-minute inactivity (1800 seconds)
+                if (elapsed >= 1800) { // 30 minutes
+                    handleInactivityTimeout();
+                }
+            }
+        }
+
+        function handleInactivityTimeout() {
+            showErrorModal('⏰ Tempo limite de inatividade atingido!\n\nO protocolo foi retornado para a fila de pendentes devido à inatividade de mais de 30 minutos.\n\nStatus alterado para "Pendente".');
+            
+            setTimeout(() => {
+                closeErrorModal();
+                showScreen('pending');
+                
+                // In real app, this would update SharePoint:
+                // - Status = "Pendente"
+                // - Matrícula_Auditor = null
+                // - Nome_Auditor = null  
+                // - Data/Hora_Início = null
+                console.log('Protocol returned to pending due to inactivity');
+            }, 3000);
+        }
+
+        function resetInactivityTimer() {
+            if (currentScreen === 'attendance') {
+                startTime = new Date(); // Reset the timer
+            }
+        }
+
+        // Reset inactivity timer on user interaction
+        document.addEventListener('click', resetInactivityTimer);
+        document.addEventListener('keypress', resetInactivityTimer);
+        document.addEventListener('input', resetInactivityTimer);
+
+        // Update elapsed time every second
+        setInterval(updateElapsedTime, 1000);
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter' && currentScreen === 'attendance') {
+                const nextBtn = document.getElementById('next-btn');
+                if (!nextBtn.disabled) {
+                    nextStep();
+                }
+            }
+        });
+
+        // Contestation Functions
+        function openContestation(protocolId) {
+            document.getElementById('contest-protocol').textContent = protocolId;
+            document.getElementById('contest-inspector').textContent = 'Joyce Aline Alves Dias';
+            document.getElementById('contest-date').textContent = '18/08/2025';
+            document.getElementById('contest-irregularity').textContent = '445 - Assinatura no \'Contrato de Habilitação\' diverge da \'Assinatura\' no \'CPF/RG\'';
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById('contestation-form-screen').classList.remove('hidden');
+            currentScreen = 'contestation-form';
+        }
+
+        function goBackToContestationList() {
+            showScreen('contestation');
+        }
+
+        function saveContestation() {
+            const reason = document.getElementById('contestation-reason').value.trim();
+            const protocol = document.getElementById('contest-protocol').textContent;
+            
+            if (!reason) {
+                showErrorModal('Por favor, preencha o motivo da contestação.');
+                return;
+            }
+
+            // In real app, this would:
+            // 1. Update SharePoint with contestation data
+            // 2. Change protocol status to "Contestado"
+            // 3. Send to review queue
+            // 4. Create history record
+            
+            showSuccessModal(`Contestação registrada com sucesso!\n\nProtocolo: ${protocol}\nStatus: Enviado para reavaliação\n\nO protocolo será analisado pela equipe de qualidade.`);
+            
+            setTimeout(() => {
+                closeModal();
+                showScreen('contestation');
+            }, 3000);
+        }
+
+        function filterByLeader() {
+            const searchTerm = document.getElementById('leader-search').value.toLowerCase();
+            const rows = document.querySelectorAll('#contestation-protocols tr');
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                if (text.includes(searchTerm)) {
+                    row.style.display = '';
+                    visibleCount++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Review Functions
+        function openReview(protocolId) {
+            document.getElementById('review-protocol').textContent = protocolId;
+            document.getElementById('review-inspector').textContent = 'Joyce Aline Alves Dias';
+            document.getElementById('review-date').textContent = '20/08/2025';
+            document.getElementById('review-irregularity').textContent = '445 - Assinatura no \'Contrato de Habilitação\' diverge da \'Assinatura\' no \'CPF/RG\'';
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById('review-form-screen').classList.remove('hidden');
+            currentScreen = 'review-form';
+        }
+
+        function goBackToReviewList() {
+            showScreen('review');
+        }
+
+        function saveReviewDecision() {
+            const newResult = document.getElementById('new-result').value;
+            const reason = document.getElementById('decision-reason').value.trim();
+            const protocol = document.getElementById('review-protocol').textContent;
+            
+            if (!reason) {
+                showErrorModal('Por favor, preencha o motivo da decisão.');
+                return;
+            }
+
+            const resultText = newResult === 'conforme' ? 'Conforme' : 'Não Conforme';
+            const statusColor = newResult === 'conforme' ? 'verde' : 'vermelho';
+            
+            // In real app, this would:
+            // 1. Update SharePoint with new result
+            // 2. Change protocol status to "Finalizado"
+            // 3. Update irregularity status
+            // 4. Create history record
+            // 5. Send notification to original inspector if needed
+            
+            showSuccessModal(`Reavaliação concluída com sucesso!\n\nProtocolo: ${protocol}\nNovo Resultado: ${resultText}\nStatus: Finalizado\n\nDecisão registrada no histórico do protocolo.`);
+            
+            setTimeout(() => {
+                closeModal();
+                showScreen('review');
+            }, 3000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            showScreen('pending');
+            startTime = new Date(); // Reset start time
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'974d1e5363d6f2b4',t:'MTc1NjE0NjE4NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
